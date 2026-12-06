@@ -1,0 +1,12 @@
+# Build directories
+build/
+cmake-build-*/
+
+# External Libraries (SFML)
+libraries/
+
+# IDE and OS files
+.vscode/
+.idea/
+*.DS_Store
+Thumbs.db
