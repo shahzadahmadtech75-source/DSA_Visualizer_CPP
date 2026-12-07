@@ -4,6 +4,9 @@
 #include "ModuleScreen.h"
 #include "SettingsScreen.h"
 #include "SortingScreen.h"
+#include "SearchingScreen.h"
+#include "StackQueueScreen.h"
+#include "LinkedListScreen.h" 
 #include <optional>
 
 App::~App() = default;
@@ -46,27 +49,31 @@ void App::rebuildCurrentScreen() {
             m_current = std::move(s);
             break;
         }
+
         case Section::Sorting: {
     auto s = std::make_unique<SortingScreen>(this, &m_assets);
     s->bind(this, &m_assets);
     m_current = std::move(s);
     break;
 }
-        case Section::Searching:
-            makeModule("Searching Visualizer",
-                       "Understand how searching algorithms locate elements.",
-                       m_section);
+       case Section::Searching: {
+            auto s = std::make_unique<SearchingScreen>(this, &m_assets);
+            s->bind(this, &m_assets);
+            m_current = std::move(s);
             break;
-        case Section::StackQueue:
-            makeModule("Stack & Queue",
-                       "Explore linear data structures and their operations.",
-                       m_section);
+        }
+        case Section::StackQueue: {
+            auto s = std::make_unique<StackQueueScreen>(this, &m_assets);
+            s->bind(this, &m_assets);
+            m_current = std::move(s);
             break;
-        case Section::LinkedList:
-            makeModule("Linked List",
-                       "Understand nodes, pointers and traversal.",
-                       m_section);
+        }
+          case Section::LinkedList: {
+            auto s = std::make_unique<LinkedListScreen>(this, &m_assets);
+            s->bind(this, &m_assets);
+            m_current = std::move(s);
             break;
+        }
         case Section::BinarySearchTree:
             makeModule("Binary Search Tree",
                        "Visualize tree insertion, deletion and traversal.",

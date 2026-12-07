@@ -23,6 +23,13 @@ add_executable(AlgoVision
     src/SortingVisualizer.cpp
     src/AnimationController.cpp
     src/SortingScreen.cpp
+    src/SearchAlgorithms.cpp
+    src/SearchingScreen.cpp
+    src/SearchAnimationController.cpp
+        src/DataStructures.cpp
+    src/StackQueueScreen.cpp
+        src/LinkedListStructures.cpp
+    src/LinkedListScreen.cpp
 )
 target_include_directories(AlgoVision PRIVATE include)
 target_link_libraries(AlgoVision PRIVATE SFML::Graphics SFML::Window SFML::System)
