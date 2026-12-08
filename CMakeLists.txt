@@ -30,6 +30,12 @@ add_executable(AlgoVision
     src/StackQueueScreen.cpp
         src/LinkedListStructures.cpp
     src/LinkedListScreen.cpp
+        src/BSTStructures.cpp
+    src/BSTScreen.cpp
+        src/GraphStructures.cpp
+    src/GraphScreen.cpp
+        src/SettingsManager.cpp
+    src/SettingsScreen.cpp
 )
 target_include_directories(AlgoVision PRIVATE include)
 target_link_libraries(AlgoVision PRIVATE SFML::Graphics SFML::Window SFML::System)

@@ -7,14 +7,30 @@
 #include "SearchingScreen.h"
 #include "StackQueueScreen.h"
 #include "LinkedListScreen.h" 
+#include "BSTScreen.h" 
+#include "GraphScreen.h"
+
+// Add the Settings Manager Include
+#include "SettingsManager.h"
+
 #include <optional>
 
 App::~App() = default;
+
 App::App()
     : m_window(sf::VideoMode({kDefaultW, kDefaultH}),
                "AlgoVision  -  DSA Visualizer",
                sf::Style::Default) {
     m_window.setVerticalSyncEnabled(true);
+
+    // Apply the saved theme immediately on launch
+    SettingsManager::getInstance().applyTheme();
+
+    // Handle start maximized preference
+    if (SettingsManager::getInstance().startMaximized) {
+        // Optional: If you have a maximized window mode, apply it here
+        // m_window.setSize(sf::VideoMode::getDesktopMode().size); 
+    }
 
     m_sidebar.init(m_assets.font(), this);
     layoutSidebar();
@@ -51,12 +67,12 @@ void App::rebuildCurrentScreen() {
         }
 
         case Section::Sorting: {
-    auto s = std::make_unique<SortingScreen>(this, &m_assets);
-    s->bind(this, &m_assets);
-    m_current = std::move(s);
-    break;
-}
-       case Section::Searching: {
+            auto s = std::make_unique<SortingScreen>(this, &m_assets);
+            s->bind(this, &m_assets);
+            m_current = std::move(s);
+            break;
+        }
+        case Section::Searching: {
             auto s = std::make_unique<SearchingScreen>(this, &m_assets);
             s->bind(this, &m_assets);
             m_current = std::move(s);
@@ -68,22 +84,24 @@ void App::rebuildCurrentScreen() {
             m_current = std::move(s);
             break;
         }
-          case Section::LinkedList: {
+        case Section::LinkedList: {
             auto s = std::make_unique<LinkedListScreen>(this, &m_assets);
             s->bind(this, &m_assets);
             m_current = std::move(s);
             break;
         }
-        case Section::BinarySearchTree:
-            makeModule("Binary Search Tree",
-                       "Visualize tree insertion, deletion and traversal.",
-                       m_section);
+        case Section::BinarySearchTree: {
+            auto s = std::make_unique<BSTScreen>(this, &m_assets);
+            s->bind(this, &m_assets);
+            m_current = std::move(s);
             break;
-        case Section::GraphAlgorithms:
-            makeModule("Graph Algorithms",
-                       "Explore graph traversal and shortest paths.",
-                       m_section);
+        }
+        case Section::GraphAlgorithms: {
+            auto s = std::make_unique<GraphScreen>(this, &m_assets);
+            s->bind(this, &m_assets);
+            m_current = std::move(s);
             break;
+        }
         case Section::Settings: {
             auto s = std::make_unique<SettingsScreen>(this, &m_assets);
             s->bind(this, &m_assets);
@@ -150,7 +168,8 @@ void App::update(float dt) {
 }
 
 void App::render() {
-    m_window.clear(Theme::BgDark);
+    // This clear command now respects the dynamic theme!
+    m_window.clear(Theme::BgDark); 
     m_sidebar.draw(m_window);
     if (m_current) m_current->draw(m_window);
     m_window.display();
