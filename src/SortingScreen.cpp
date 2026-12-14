@@ -4,6 +4,7 @@
 #include <sstream>
 #include <random>
 #include <algorithm>
+#include "SettingsManager.h"
 #include <cmath>
 
 namespace {
@@ -17,7 +18,12 @@ SortingScreen::SortingScreen(App* app, const AssetManager* assets)
     : m_app(app) {
     m_assets = assets;
     generateRandomArray(static_cast<size_t>(m_size));
+    auto& S = SettingsManager::getInstance();
+m_size = S.defaultArraySize;
+generateRandomArray(static_cast<size_t>(m_size));
+m_speed = static_cast<int>(S.defaultSpeed);
     buildControls();
+    
 }
 
 SortingScreen::~SortingScreen() = default;
@@ -27,6 +33,10 @@ void SortingScreen::buildControls() {
 }
 
 void SortingScreen::onEnter() {
+    if (SettingsManager::getInstance().autoPlay) {
+    prepareScript();
+    m_controller.play();
+}
     m_infoScroll = 0.f;
     layout();
 }
@@ -399,6 +409,8 @@ void SortingScreen::drawControlPanel(sf::RenderTarget& target) const {
 
 void SortingScreen::drawStatsPanel(sf::RenderTarget& target) const {
     if (!m_assets) return;
+    if (!SettingsManager::getInstance().showStatistics) return;
+    if (!SettingsManager::getInstance().showComplexity) return;
     const sf::Font& f = m_assets->font();
     const float side = m_app ? m_app->sidebarWidth() : Theme::SidebarWidth;
     const float pad = 24.f;

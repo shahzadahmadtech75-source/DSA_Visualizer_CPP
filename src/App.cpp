@@ -9,11 +9,10 @@
 #include "LinkedListScreen.h" 
 #include "BSTScreen.h" 
 #include "GraphScreen.h"
-
-// Add the Settings Manager Include
 #include "SettingsManager.h"
 
 #include <optional>
+#include <cstdint>
 
 App::~App() = default;
 
@@ -21,21 +20,17 @@ App::App()
     : m_window(sf::VideoMode({kDefaultW, kDefaultH}),
                "AlgoVision  -  DSA Visualizer",
                sf::Style::Default) {
-    m_window.setVerticalSyncEnabled(true);
-
-    // Apply the saved theme immediately on launch
     SettingsManager::getInstance().applyTheme();
 
-    // Handle start maximized preference
     if (SettingsManager::getInstance().startMaximized) {
-        // Optional: If you have a maximized window mode, apply it here
-        // m_window.setSize(sf::VideoMode::getDesktopMode().size); 
+        m_window.setSize(sf::VideoMode::getDesktopMode().size);
+        m_window.setPosition({0, 0});
     }
 
+    m_window.setVerticalSyncEnabled(true);
     m_sidebar.init(m_assets.font(), this);
     layoutSidebar();
     m_sidebar.setActive(0);
-
     createScreens();
 }
 
@@ -65,7 +60,6 @@ void App::rebuildCurrentScreen() {
             m_current = std::move(s);
             break;
         }
-
         case Section::Sorting: {
             auto s = std::make_unique<SortingScreen>(this, &m_assets);
             s->bind(this, &m_assets);
@@ -121,6 +115,7 @@ void App::navigateTo(Section s) {
     m_section = s;
     m_sidebar.setActive(static_cast<int>(s));
     rebuildCurrentScreen();
+    m_screenFade = 0.15f; // trigger transition fade
 }
 
 float App::sidebarWidth() const {
@@ -138,6 +133,7 @@ void App::handleEvent(const sf::Event& event) {
     }
 
     if (const auto* rs = event.getIf<sf::Event::Resized>()) {
+        m_lastSize = rs->size;
         sf::FloatRect visible({0.f, 0.f},
                               {static_cast<float>(rs->size.x),
                                static_cast<float>(rs->size.y)});
@@ -147,19 +143,21 @@ void App::handleEvent(const sf::Event& event) {
         return;
     }
 
-    // Update mouse in screen coords
     sf::Vector2i mp = sf::Mouse::getPosition(m_window);
     m_mouse = m_window.mapPixelToCoords(mp);
 
-    // Sidebar gets first crack (it owns nav)
     if (m_sidebar.handleEvent(event, m_mouse)) {
-        // Sidebar may have navigated; ensure current screen is fresh
         return;
     }
     if (m_current) m_current->handleEvent(event, m_mouse);
 }
 
 void App::update(float dt) {
+    if (m_screenFade > 0.f) {
+        m_screenFade -= dt;
+        if (m_screenFade < 0.f) m_screenFade = 0.f;
+    }
+
     sf::Vector2i mp = sf::Mouse::getPosition(m_window);
     m_mouse = m_window.mapPixelToCoords(mp);
 
@@ -168,10 +166,19 @@ void App::update(float dt) {
 }
 
 void App::render() {
-    // This clear command now respects the dynamic theme!
-    m_window.clear(Theme::BgDark); 
+    m_window.clear(Theme::BgDark);
     m_sidebar.draw(m_window);
     if (m_current) m_current->draw(m_window);
+
+    // Draw smooth screen-transition fade overlay if active
+    if (m_screenFade > 0.f) {
+        sf::RectangleShape fade(sf::Vector2f(
+            static_cast<float>(m_window.getSize().x),
+            static_cast<float>(m_window.getSize().y)));
+        fade.setFillColor(sf::Color(0, 0, 0, static_cast<std::uint8_t>((m_screenFade / 0.15f) * 100.f)));
+        m_window.draw(fade);
+    }
+
     m_window.display();
 }
 

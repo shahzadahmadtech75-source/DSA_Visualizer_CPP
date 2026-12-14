@@ -19,8 +19,11 @@ public:
 private:
     void buildCards();
     void layoutCards();
-    void drawHeader(sf::RenderTarget& target) const;
+    void drawHero(sf::RenderTarget& target) const;
+    void drawStatsStrip(sf::RenderTarget& target) const;
 
     App* m_app = nullptr;
     std::vector<Card> m_cards;
+    sf::FloatRect m_settingsQuickBtn{};
+    bool m_settingsQuickHovered = false;
 };

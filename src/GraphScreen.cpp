@@ -3,6 +3,7 @@
 #include "UITheme.h"
 #include <sstream>
 #include <cmath>
+#include "SettingsManager.h"
 #include <algorithm>
 
 GraphScreen::GraphScreen(App* app, const AssetManager* assets) : m_app(app) {
@@ -74,6 +75,7 @@ void GraphScreen::resetAlgoState() {
 
 void GraphScreen::generateBFS(int src) {
     resetAlgoState();
+    if (src < 0 || src >= m_graph.vertexCount()) return;   
     m_srcVertex = src;
     auto adj = m_graph.getAdjList();
     std::vector<bool> visited(m_graph.vertexCount(), false);
@@ -100,6 +102,7 @@ void GraphScreen::generateBFS(int src) {
 
 void GraphScreen::generateDFS(int src) {
     resetAlgoState();
+    if (src < 0 || src >= m_graph.vertexCount()) return; 
     m_srcVertex = src;
     auto adj = m_graph.getAdjList();
     std::vector<bool> visited(m_graph.vertexCount(), false);
@@ -121,6 +124,8 @@ void GraphScreen::generateDFS(int src) {
 
 void GraphScreen::generateDijkstra(int src, int dst) {
     resetAlgoState();
+    if (src < 0 || src >= m_graph.vertexCount()) return;   // <-- ADD THIS
+    if (dst < 0 || dst >= m_graph.vertexCount()) return;  
     m_srcVertex = src;
     m_dstVertex = dst;
     auto adj = m_graph.getAdjList();
@@ -178,6 +183,8 @@ void GraphScreen::generateDijkstra(int src, int dst) {
 
 void GraphScreen::generatePrim(int src) {
     resetAlgoState();
+    if (src < 0 || src >= m_graph.vertexCount()) return;   // <-- ADD THIS
+    
     if (m_graph.isDirected()) { m_statusStr = "Prim requires undirected graph."; return; }
     
     auto adj = m_graph.getAdjList();
@@ -218,6 +225,7 @@ void GraphScreen::generatePrim(int src) {
 
 void GraphScreen::generateKruskal() {
     resetAlgoState();
+    if (m_graph.vertexCount() == 0) return;  
     if (m_graph.isDirected()) { m_statusStr = "Kruskal requires undirected graph."; return; }
     
     auto edges = m_graph.edges();
@@ -330,7 +338,7 @@ bool GraphScreen::handleEvent(const sf::Event& event, sf::Vector2f mouse) {
                         else if (m_randomBtn.contains(mouse)) {
                 m_graph.clear();
                 resetAlgoState();
-                int numNodes = 5 + rand() % 4; // Random number of nodes (5 to 8)
+                int numNodes = SettingsManager::getInstance().defaultGraphSize;
                 
                 // 1. Add nodes at random positions inside the canvas
                 for (int i = 0; i < numNodes; ++i) {
@@ -380,27 +388,56 @@ bool GraphScreen::handleEvent(const sf::Event& event, sf::Vector2f mouse) {
             else if (m_resetBtn.contains(mouse)) {
                 resetAlgoState(); success("Reset.");
             }
-            else if (m_playBtn.contains(mouse) || m_stepBtn.contains(mouse)) {
+                       else if (m_playBtn.contains(mouse) || m_stepBtn.contains(mouse)) {
+                if (m_graph.vertexCount() == 0) {
+                    fail("Graph is empty. Add nodes first.");
+                    return true;
+                }
+
+                // Validate source vertex (U input)
+                if (u < 0 || u >= m_graph.vertexCount()) {
+                    fail("Enter valid Source (U) vertex.");
+                    return true;
+                }
+
+                // Validate destination for Dijkstra
+                if (m_selAlgo == 2 && (v < 0 || v >= m_graph.vertexCount())) {
+                    fail("Enter valid Destination (V) vertex.");
+                    return true;
+                }
+
                 if (m_stepIndex == 0) {
-                    // Initial generation
-                    m_resetBtn; // fake use
-                    if (m_selAlgo == 0) generateBFS(u);
+                    // Generate the algorithm script
+                    if (m_selAlgo == 0)      generateBFS(u);
                     else if (m_selAlgo == 1) generateDFS(u);
                     else if (m_selAlgo == 2) generateDijkstra(u, v);
                     else if (m_selAlgo == 3) generatePrim(u);
                     else if (m_selAlgo == 4) generateKruskal();
-                    
-                    if (m_traversalOrder.empty()) return true;
-                    m_currentVertex = m_traversalOrder[0];
+
+                    if (m_traversalOrder.empty()) {
+                        // Some algorithms (Kruskal / Prim) may not fill traversalOrder
+                        // but still produced results — allow playback only if
+                        // there's something to show.
+                        if (m_activeEdges.empty() && m_activePath.empty()) {
+                            fail("No valid result for this algorithm.");
+                            return true;
+                        }
+                    } else {
+                        m_currentVertex = m_traversalOrder[0];
+                    }
                 }
+
                 if (m_playBtn.contains(mouse)) m_isPlaying = true;
                 else {
                     m_isPlaying = false;
                     m_stepIndex++;
-                    if (m_stepIndex < static_cast<int>(m_traversalOrder.size())) m_currentVertex = m_traversalOrder[m_stepIndex];
-                    else m_stepIndex = static_cast<int>(m_traversalOrder.size()) - 1;
+                    if (m_stepIndex < static_cast<int>(m_traversalOrder.size()))
+                        m_currentVertex = m_traversalOrder[m_stepIndex];
+                    else
+                        m_stepIndex = static_cast<int>(m_traversalOrder.size()) - 1;
                 }
             }
+            
             return true;
         }
     }
@@ -436,6 +473,14 @@ void GraphScreen::drawHeader(sf::RenderTarget& target) const {
     sub.setFillColor(Theme::TextSecondary);
     sub.setPosition({side + 28.f, 48.f});
     target.draw(sub);
+        // Status message on the right side of the header strip
+    if (!m_message.empty()) {
+        sf::Text msg(f, m_message, Theme::Small);
+        msg.setFillColor(m_msgColor);
+        auto b = msg.getLocalBounds();
+        msg.setPosition({static_cast<float>(m_viewport.x) - 200.f - b.size.x, 50.f});
+        target.draw(msg);
+    }
 
     sf::RectangleShape backBg({m_backBtn.size.x, m_backBtn.size.y});
     backBg.setPosition(m_backBtn.position);
@@ -531,17 +576,7 @@ void GraphScreen::drawGraph(sf::RenderTarget& target) const {
     bg.setOutlineThickness(1.f);
     target.draw(bg);
     // Status banner inside the canvas at the top
-    if (!m_message.empty()) {
-        sf::RectangleShape banner({m_canvasRect.size.x, 30.f});
-        banner.setPosition({m_canvasRect.position.x, m_canvasRect.position.y});
-        banner.setFillColor(sf::Color(0, 0, 0, 150));
-        target.draw(banner);
-
-        sf::Text msg(f, m_message, Theme::Small);
-        msg.setFillColor(m_msgColor);
-        msg.setPosition({m_canvasRect.position.x + 12.f, m_canvasRect.position.y + 7.f});
-        target.draw(msg);
-    }
+    
     // Draw Edges
     for (const auto& e : m_graph.edges()) {
         // Skip reverse edge for undirected drawing to prevent double draw

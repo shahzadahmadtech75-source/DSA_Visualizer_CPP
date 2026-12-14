@@ -1,4 +1,6 @@
 #include "Sidebar.h"
+#include "SettingsManager.h"
+#include <algorithm>
 #include "App.h"
 #include "UITheme.h"
 
@@ -30,19 +32,21 @@ void Sidebar::init(const sf::Font& font, App* app) {
 
 void Sidebar::layout(sf::Vector2u size) {
     m_viewport = size;
-    // On narrow windows shrink the sidebar, min 180.
-    m_width = (size.x < 900) ? 190.f : Theme::SidebarWidth;
+    float scale = SettingsManager::getInstance().getScaleFactor();
+    float baseWidth = 232.f * scale;
 
-    const float startY = 140.f;
-    const float itemH = 44.f;
-    const float gap   = 4.f;
+    // Shrink if window is narrow
+    m_width = (size.x < 900) ? std::max(160.f, baseWidth * 0.85f) : baseWidth;
+
+    const float startY = 140.f * scale;
+    const float itemH = 44.f * scale;
+    const float gap   = 4.f * scale;
     for (size_t i = 0; i < m_buttons.size(); ++i) {
         float y = startY + static_cast<float>(i) * (itemH + gap);
         m_buttons[i].setPosition({0.f, y});
         m_buttons[i].setSize({m_width, itemH});
     }
 }
-
 void Sidebar::setActive(int sectionId) {
     m_activeId = sectionId;
     for (size_t i = 0; i < m_buttons.size(); ++i)

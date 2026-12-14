@@ -10,7 +10,7 @@
 
 class Screen;
 
-enum class Section : int{
+enum class Section {
     Home,
     Sorting,
     Searching,
@@ -24,7 +24,7 @@ enum class Section : int{
 class App {
 public:
     App();
-    ~App();  
+    ~App();
     int run();
 
     // Navigation API used by screens.
@@ -60,6 +60,10 @@ private:
 
     sf::Vector2f m_mouse{0.f, 0.f};
     sf::Clock    m_clock;
+
+    // --- Added for UI polish & transitions ---
+    float        m_screenFade = 0.f;      // 150ms screen transition fade-out
+    sf::Vector2u m_lastSize   = {kDefaultW, kDefaultH};
 
     void layoutSidebar();
 };

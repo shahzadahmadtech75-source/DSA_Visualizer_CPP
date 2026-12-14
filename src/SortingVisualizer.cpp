@@ -141,7 +141,7 @@ void SortingVisualizer::drawValueLabels(sf::RenderTarget& target,
     const size_t n = m_values.size();
     if (n == 0) return;
     // Don't draw labels if bars are too thin
-    if (barW < 14.f) return;
+    if (barW < 8.f) return;
 
     const float padX = 16.f;
     const float padTop = 40.f;
@@ -154,13 +154,14 @@ void SortingVisualizer::drawValueLabels(sf::RenderTarget& target,
     int maxVal = 1;
     for (int v : m_values) if (v > maxVal) maxVal = v;
 
-    for (size_t i = 0; i < n; ++i) {
+        for (size_t i = 0; i < n; ++i) {
         float h = areaH * (static_cast<float>(m_values[i]) / static_cast<float>(maxVal));
         if (h < 2.f) h = 2.f;
         float x = panel.position.x + padX + static_cast<float>(i) * slotW;
         float y = baseY - h - 18.f;
 
-        sf::Text label(font, std::to_string(m_values[i]), Theme::Small);
+        unsigned fontSize = (barW >= 14.f) ? 12 : 9;
+        sf::Text label(font, std::to_string(m_values[i]), fontSize);
         label.setFillColor(Theme::TextPrimary);
         auto b = label.getLocalBounds();
         label.setPosition({x + (slotW - b.size.x) * 0.5f - b.position.x, y});

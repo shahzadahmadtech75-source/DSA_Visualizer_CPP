@@ -1,9 +1,7 @@
 #pragma once
 #include <SFML/Graphics.hpp>
 #include <string>
-#include <map>
 
-// Centralized Configuration Manager (Singleton)
 class SettingsManager {
 public:
     static SettingsManager& getInstance();
@@ -11,32 +9,36 @@ public:
     void load();
     void save() const;
     void resetToDefaults();
+    void applyTheme();
 
-    // --- Appearance ---
+    // Appearance
     bool darkTheme = true;
-    int accentColorIdx = 0; // 0=Blue, 1=Green, 2=Purple, 3=Red
-    int uiScale = 2;        // 0=80%, 1=90%, 2=100%, 3=110%, 4=120%
-    
-    // --- Animation ---
-    float defaultSpeed = 40.f;
-    bool autoPlay = false;
+    int  accentColorIdx = 0;
+    int  uiScale = 2;             // 0..4
 
-    // --- Visualization ---
-    int defaultArraySize = 30;
-    int defaultGraphSize = 6;
+    // Animation
+    float defaultSpeed = 40.f;
+    bool  autoPlay = false;
+    bool  animationEffects = true;
+
+    // Visualization
+    int  defaultArraySize = 30;
+    int  defaultGraphSize = 6;
     bool showStatistics = true;
     bool showComplexity = true;
+    bool showPseudocode = false;   // off by default (per your earlier preference)
 
-    // --- Application ---
+    // Application
     bool confirmClear = true;
     bool startMaximized = false;
+    bool rememberWindow = false;
 
-    // Helpers
     sf::Color getAccentColor() const;
     float getScaleFactor() const;
-    void applyTheme(); // Updates UITheme dynamically if needed
 
 private:
     SettingsManager() = default;
     std::string getFilePath() const;
+    int  clampInt(int v, int lo, int hi) const;
+    float clampFloat(float v, float lo, float hi) const;
 };
